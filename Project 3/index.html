@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Magic Solitaire Poker</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #1a0a0a;
+            --table-wood: #5d2e1d;
+            --gold: #ffd700;
+            --btn-blue: #3498db;
+            --btn-green: #2ecc71;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg-color);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            overflow: hidden;
+        }
+
+        /* Main Table Container */
+        #game-container {
+            width: 400px;
+            height: 800px;
+            background: radial-gradient(circle, #8b4513 0%, #2b1d0e 100%);
+            border: 10px solid #3d1f11;
+            border-radius: 40px;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        /* Header Info */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+        }
+
+        /* The Sign */
+        .neon-sign {
+            text-align: center;
+            font-weight: bold;
+            color: var(--gold);
+            text-shadow: 0 0 10px red;
+            border: 2px solid var(--gold);
+            padding: 5px 20px;
+            margin: 20px auto;
+            width: fit-content;
+            border-radius: 10px;
+        }
+
+        /* Card Area */
+        .card-slots {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            padding: 20px;
+            margin-top: 100px;
+        }
+
+        .card {
+            width: 60px;
+            height: 90px;
+            background: #fff;
+            border-radius: 5px;
+            color: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .card.hidden { transform: rotateY(90deg); }
+
+        /* Betting Controls */
+        .controls {
+            position: absolute;
+            bottom: 40px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .bet-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            padding: 0 20px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 10px 5px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: inset 0 -3px rgba(0,0,0,0.2);
+        }
+
+        .btn-blue { background: var(--btn-blue); }
+        .btn-green { background: var(--btn-green); padding: 20px; border-radius: 15px; }
+
+        .bet-display {
+            background: rgba(0,0,0,0.6);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 20px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        /* Red Coin Circle */
+        .coin {
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #ff4d4d, #b30000);
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="header">
+        <span>8:59</span>
+        <span id="balance-display">1000 ৳</span>
+    </div>
+
+    <div class="neon-sign">POKER MAGIC</div>
+
+    <div class="card-slots" id="hand">
+        <div class="card">?</div>
+        <div class="card">?</div>
+        <div class="card">?</div>
+        <div class="card">?</div>
+        <div class="card">?</div>
+    </div>
+
+    <div class="controls">
+        <div class="bet-buttons">
+            <button class="btn btn-blue" onclick="adjustBet('MIN')">MIN</button>
+            <button class="btn btn-blue" onclick="adjustBet('X2')">X2</button>
+            <button class="btn btn-blue" onclick="adjustBet('X/2')">X/2</button>
+            <button class="btn btn-blue" onclick="adjustBet('MAX')">MAX</button>
+        </div>
+
+        <div class="bet-display">
+            <span id="current-bet">100 BDT</span>
+            <div class="coin"></div>
+            <button class="btn btn-green" id="deal-btn">PLAY</button>
+        </div>
+    </div>
+</div>
+
+<audio id="sfx-card" src="https://www.soundjay.com/misc/sounds/card-flip-1.mp3"></audio>
+<audio id="sfx-coin" src="https://www.soundjay.com/button/sounds/button-3.mp3"></audio>
+
+<script>
+    let balance = 1000;
+    let currentBet = 100;
+    const suits = ['♥', '♦', '♣', '♠'];
+    const values = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+
+    function adjustBet(type) {
+        $("#sfx-coin")[0].play();
+        if(type === 'MIN') currentBet = 10;
+        if(type === 'MAX') currentBet = balance;
+        if(type === 'X2') currentBet = Math.min(balance, currentBet * 2);
+        if(type === 'X/2') currentBet = Math.max(10, Math.floor(currentBet / 2));
+        
+        $('#current-bet').text(currentBet + " BDT");
+    }
+
+    function dealHand() {
+        if (balance < currentBet) {
+            alert("Not enough BDT!");
+            return;
+        }
+
+        balance -= currentBet;
+        $('#balance-display').text(balance + " ৳");
+        $('#hand').empty();
+
+        // Deal 5 random cards
+        for (let i = 0; i < 5; i++) {
+            setTimeout(() => {
+                let val = values[Math.floor(Math.random() * values.length)];
+                let suit = suits[Math.floor(Math.random() * suits.length)];
+                let color = (suit === '♥' || suit === '♦') ? 'red' : 'black';
+                
+                let cardHtml = `<div class="card" style="color:${color}">${val}<br>${suit}</div>`;
+                $('#hand').append(cardHtml);
+                $("#sfx-card")[0].play();
+            }, i * 200);
+        }
+    }
+
+    $('#deal-btn').click(dealHand);
+</script>
+
+</body>
+</html>

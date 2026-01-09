@@ -1,0 +1,6 @@
+- boll drop game 
+- 1 round have 6 bolls drop , when boll drop button wes click drop 1 boll, 6 times work this button than 1 round is end 
+- each boll has own point 1 to 50
+- in the button there are 6 buckets
+- each boll drop in random buckets
+- when the boll in the bucket scroe borad is update

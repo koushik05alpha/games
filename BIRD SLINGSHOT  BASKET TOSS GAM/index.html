@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <title>🐦 Bird Slingshot - Basket Toss Game</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="game-container" id="gameContainer">
+      <!-- Background layers -->
+      <div class="sky"></div>
+      <div class="clouds">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+      </div>
+      <div class="mountains"></div>
+      <div class="ground"></div>
+
+      <!-- Game UI -->
+      <div class="game-ui">
+        <div class="ui-left">
+          <div class="balance-display">
+            <span class="coin-icon">🪙</span>
+            <span id="balance">0</span>
+          </div>
+        </div>
+        <div class="ui-center">
+          <div class="title-display">🐦 Bird Toss 🎯</div>
+        </div>
+        <div class="ui-right">
+          <div class="birds-remaining">
+            <span class="bird-icon">🐤</span>
+            <span>x</span>
+            <span id="birdsLeft">5</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Power indicator -->
+      <div class="power-indicator" id="powerIndicator">
+        <div class="power-bar" id="powerBar"></div>
+        <span class="power-text" id="powerText">0%</span>
+      </div>
+
+      <!-- Baskets -->
+      <div class="baskets-container" id="basketsContainer">
+        <div class="basket" data-reward="10" data-id="1">
+          <div class="basket-body"></div>
+          <div class="basket-rim"></div>
+          <div class="reward-label">+10 🪙</div>
+        </div>
+        <div class="basket" data-reward="25" data-id="2">
+          <div class="basket-body"></div>
+          <div class="basket-rim"></div>
+          <div class="reward-label">+25 🪙</div>
+        </div>
+        <div class="basket" data-reward="50" data-id="3">
+          <div class="basket-body"></div>
+          <div class="basket-rim"></div>
+          <div class="reward-label">+50 🪙</div>
+        </div>
+        <div class="basket golden-basket" data-reward="100" data-id="4">
+          <div class="basket-body"></div>
+          <div class="basket-rim"></div>
+          <div class="reward-label">+100 🪙</div>
+        </div>
+      </div>
+
+      <!-- Slingshot -->
+      <div class="slingshot-area" id="slingshotArea">
+        <svg class="slingshot-svg" id="slingshotSvg">
+          <line
+            class="elastic-band left-band"
+            id="leftBand"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="0"
+          ></line>
+          <line
+            class="elastic-band right-band"
+            id="rightBand"
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="0"
+          ></line>
+        </svg>
+        <div class="slingshot">
+          <div class="slingshot-left-arm"></div>
+          <div class="slingshot-right-arm"></div>
+          <div class="slingshot-base"></div>
+        </div>
+        <div class="bird" id="bird">
+          <div class="bird-body">
+            <div class="bird-eye"></div>
+            <div class="bird-beak"></div>
+            <div class="bird-wing"></div>
+            <div class="bird-tail"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trajectory guide -->
+      <div class="trajectory" id="trajectory"></div>
+
+      <!-- Result popup -->
+      <div class="popup-overlay" id="popupOverlay">
+        <div class="popup" id="popup">
+          <div class="popup-icon" id="popupIcon">🎯</div>
+          <h2 class="popup-title" id="popupTitle">Great Shot!</h2>
+          <p class="popup-message" id="popupMessage">You earned 50 coins!</p>
+          <div class="popup-stats">
+            <div class="stat">
+              <span class="stat-label">Birds Left</span>
+              <span class="stat-value" id="popupBirdsLeft">4</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Total Balance</span>
+              <span class="stat-value" id="popupBalance">50</span>
+            </div>
+          </div>
+          <button class="popup-btn" id="continueBtn">Continue</button>
+        </div>
+      </div>
+
+      <!-- Game Over popup -->
+      <div class="popup-overlay" id="gameOverOverlay">
+        <div class="popup game-over-popup">
+          <div class="popup-icon">🏆</div>
+          <h2 class="popup-title">Game Over!</h2>
+          <p class="popup-message" id="finalMessage">Your Final Score</p>
+          <div class="final-score" id="finalScore">0 🪙</div>
+          <button class="popup-btn restart-btn" id="restartBtn">
+            Play Again 🔄
+          </button>
+        </div>
+      </div>
+
+      <!-- Instructions -->
+      <div class="instructions" id="instructions">
+        <div class="instruction-content">
+          <h3>How to Play</h3>
+          <p>👆 Drag the bird back to aim</p>
+          <p>🎯 Release to launch!</p>
+          <p>🧺 Hit baskets to earn coins</p>
+          <button class="start-btn" id="startBtn">Start Game! 🚀</button>
+        </div>
+      </div>
+
+      <!-- Score popup -->
+      <div class="score-popup" id="scorePopup">+0</div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

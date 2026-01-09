@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ball Drop Game</title>
+    <style>
+        /* --- General Reset & Layout --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 800px;
+            background-color: #fff;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header & Controls --- */
+        .header {
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .header h1 {
+            color: #4a90e2;
+            margin-bottom: 5px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .status-text {
+            font-size: 1.1em;
+            color: #666;
+            font-weight: 500;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        #dropBallBtn {
+            background-color: #5cb85c;
+            color: white;
+        }
+
+        #dropBallBtn:hover:not(:disabled) {
+            background-color: #4cae4c;
+            transform: translateY(-1px);
+        }
+
+        #newRoundBtn {
+            background-color: #4a90e2;
+            color: white;
+        }
+
+        #newRoundBtn:hover {
+            background-color: #3a7bd5;
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* --- Playfield (Middle Section) --- */
+        .playfield {
+            position: relative;
+            height: 300px; /* Defines the space for ball animation */
+            margin: 20px 0;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            overflow: hidden; /* Keep balls inside */
+            background-color: #fafafa;
+        }
+
+        /* --- Ball Styling and Animation --- */
+        .ball {
+            position: absolute;
+            top: 0; /* Starting Y position */
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+            /* **CRITICAL**: The transition property for the falling animation */
+            transition: transform 1.5s ease-in; 
+            z-index: 10;
+        }
+
+        /* --- Bucket Section (Bottom) --- */
+        .bucket-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .bucket {
+            flex-grow: 1;
+            text-align: center;
+            padding: 10px 5px;
+            position: relative;
+        }
+
+        .bucket-icon {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto 5px;
+            position: relative;
+            transform: scale(1.5);
+        }
+
+        /* CSS Bucket Icon (Styled to look like a bucket/container) */
+        .bucket-icon svg {
+            fill: #4a90e2; /* Icon color */
+        }
+        
+        /* Pulse animation for score update */
+        .score-display.pulse {
+            animation: scorePulse 0.3s ease-out;
+            background-color: #e0f7fa;
+            border-radius: 4px;
+        }
+
+        @keyframes scorePulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .score-display {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #4a90e2;
+            margin-top: 5px;
+            transition: all 0.1s;
+        }
+
+        .bucket-label {
+            font-size: 0.8em;
+            color: #999;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="header">
+        <h1>🏀 Ball Drop Challenge</h1>
+        <p class="status-text" id="statusText">Ready to start the game!</p>
+        <div class="controls">
+            <button id="dropBallBtn" disabled>Drop Ball</button>
+            <button id="newRoundBtn">New Round</button>
+        </div>
+    </div>
+
+    <div class="playfield" id="playfield">
+        </div>
+
+    <div class="bucket-section" id="bucketSection">
+        </div>
+</div>
+
+<script>
+    // --- Configuration Constants ---
+    const NUM_BUCKETS = 6;
+    const BALLS_PER_ROUND = 6;
+    const MIN_BALL_VALUE = 1;
+    const MAX_BALL_VALUE = 50;
+    const PLAYFIELD_HEIGHT = 300; // Must match CSS .playfield height
+
+    // --- DOM Elements ---
+    const dropBallBtn = document.getElementById('dropBallBtn');
+    const newRoundBtn = document.getElementById('newRoundBtn');
+    const statusText = document.getElementById('statusText');
+    const playfield = document.getElementById('playfield');
+    const bucketSection = document.getElementById('bucketSection');
+
+    // --- Game State ---
+    let ballsData = []; // Stores all ball objects for the round: { value: 12, color: '#f00' }
+    let bucketScores = [];
+    let ballsDropped = 0;
+    let roundActive = false;
+
+    // --- Helper Functions ---
+
+    /** Generates a random integer within a range, inclusive. */
+    const getRandomInt = (min, max) => {
+        min = Math.ceil(min);
+        max = Math.floor(max);
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    };
+
+    /** Generates a random color for the ball. */
+    const getRandomColor = () => {
+        const letters = '0123456789ABCDEF';
+        let color = '#';
+        for (let i = 0; i < 6; i++) {
+            color += letters[Math.floor(Math.random() * 16)];
+        }
+        return color;
+    };
+
+    // --- Initialization and Setup ---
+
+    /** Creates the bucket HTML structure and initializes scores. */
+    const setupBuckets = () => {
+        bucketSection.innerHTML = ''; // Clear previous buckets
+        bucketScores = [];
+
+        for (let i = 0; i < NUM_BUCKETS; i++) {
+            bucketScores.push(0); // Initialize score
+
+            const bucketDiv = document.createElement('div');
+            bucketDiv.className = 'bucket';
+            bucketDiv.id = `bucket-${i}`;
+
+            // Nice SVG Bucket Icon (A simple container shape)
+            const iconSvg = `
+                <svg viewBox="0 0 100 100" class="bucket-icon" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M 20 10 L 80 10 L 75 90 A 5 5 0 0 1 70 95 L 30 95 A 5 5 0 0 1 25 90 Z" fill="#4a90e2" stroke="#3a7bd5" stroke-width="2"/>
+                </svg>
+            `;
+            
+            const scoreDisplay = `<div class="score-display" id="score-bucket-${i}">0</div>`;
+            const label = `<div class="bucket-label">Bucket ${i + 1}</div>`;
+
+            bucketDiv.innerHTML = iconSvg + scoreDisplay + label;
+            bucketSection.appendChild(bucketDiv);
+        }
+    };
+
+    /** Generates the ball data for a new round. */
+    const generateBalls = () => {
+        ballsData = [];
+        for (let i = 0; i < BALLS_PER_ROUND; i++) {
+            ballsData.push({
+                value: getRandomInt(MIN_BALL_VALUE, MAX_BALL_VALUE),
+                color: getRandomColor(),
+                dropped: false
+            });
+        }
+    };
+
+    // --- Game Logic ---
+
+    /** Handles the animation and scoring when a ball is dropped. */
+    const dropBall = () => {
+        if (ballsDropped >= BALLS_PER_ROUND || !roundActive) return;
+
+        const currentBallIndex = ballsDropped;
+        const ball = ballsData[currentBallIndex];
+        ballsDropped++;
+
+        // 1. Create the ball element
+        const ballElement = document.createElement('div');
+        ballElement.className = 'ball';
+        ballElement.textContent = ball.value;
+        ballElement.style.backgroundColor = ball.color;
+
+        // Determine target bucket
+        const ballWidth = 40;
+        const targetBucketIndex = getRandomInt(0, NUM_BUCKETS - 1);
+        const targetBucket = document.getElementById(`bucket-${targetBucketIndex}`);
+        
+        // Calculate initial and final horizontal positions
+        const playfieldWidth = playfield.offsetWidth;
+        const initialX = getRandomInt(0, playfieldWidth - ballWidth); // Start at random X
+        const bucketCenterX = targetBucket.offsetLeft + (targetBucket.offsetWidth / 2);
+        const finalX = bucketCenterX - (ballWidth / 2); // Final X position adjusted to land roughly center of the bucket
+        
+        // Set the initial position
+        ballElement.style.left = `${initialX}px`;
+        playfield.appendChild(ballElement);
+
+        // 2. Animate the fall
+        // Use a 50ms delay to force the browser to register the initial position 
+        // before applying the transformation that triggers the CSS transition.
+        setTimeout(() => {
+            // Apply the final transformation: move horizontally to finalX and vertically down
+            const dx = finalX - initialX;
+            const dy = PLAYFIELD_HEIGHT;
+            ballElement.style.transform = `translate(${dx}px, ${dy}px)`;
+        }, 50);
+
+        // 3. Handle landing and scoring after the animation completes
+        ballElement.addEventListener('transitionend', () => {
+            // Remove the ball from the playfield after landing
+            ballElement.remove();
+
+            // Update the score
+            updateScore(targetBucketIndex, ball.value);
+
+            // Check for round end
+            if (ballsDropped === BALLS_PER_ROUND) {
+                endRound();
+            }
+        });
+
+        updateStatus(); // Update status text and button state
+    };
+
+    /** Updates the score of a specific bucket. */
+    const updateScore = (bucketIndex, value) => {
+        bucketScores[bucketIndex] += value;
+        const scoreElement = document.getElementById(`score-bucket-${bucketIndex}`);
+        scoreElement.textContent = bucketScores[bucketIndex];
+        
+        // Add pulse animation for visual feedback
+        scoreElement.classList.add('pulse');
+        setTimeout(() => {
+            scoreElement.classList.remove('pulse');
+        }, 300);
+    };
+
+    /** Updates the game status text and button enablement. */
+    const updateStatus = () => {
+        const remaining = BALLS_PER_ROUND - ballsDropped;
+        if (remaining > 0) {
+            statusText.textContent = `Balls remaining: ${remaining} of ${BALLS_PER_ROUND}`;
+            dropBallBtn.disabled = false;
+        } else {
+            statusText.textContent = `Round Over! Click 'New Round' to play again.`;
+            dropBallBtn.disabled = true;
+        }
+    };
+
+    /** Logic for ending the current round. */
+    const endRound = () => {
+        roundActive = false;
+        dropBallBtn.disabled = true;
+        updateStatus();
+    };
+
+    /** Resets the game state and starts a new round. */
+    const newRound = () => {
+        // Clear everything
+        playfield.innerHTML = '';
+        ballsDropped = 0;
+        roundActive = true;
+
+        // Setup
+        setupBuckets();
+        generateBalls();
+
+        // Start
+        dropBallBtn.disabled = false;
+        updateStatus();
+        statusText.textContent = `New Round started! Drop ${BALLS_PER_ROUND} balls.`;
+    };
+
+    // --- Event Listeners ---
+    dropBallBtn.addEventListener('click', dropBall);
+    newRoundBtn.addEventListener('click', newRound);
+
+    // --- Initial Game Setup on Load ---
+    document.addEventListener('DOMContentLoaded', () => {
+        setupBuckets(); // Set up buckets initially to show the empty layout
+        statusText.textContent = "Click 'New Round' to begin!";
+    });
+
+</script>
+</body>
+</html>

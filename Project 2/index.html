@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crystal Match-3 Pro</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            margin: 0; background: #0a1a1a; color: white;
+            font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh;
+            overflow: hidden;
+        }
+        .phone-mockup {
+            width: 350px; background: #121921; border-radius: 20px; padding: 15px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8); position: relative;
+        }
+        /* Top Bar & Score */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .score-box { background: #1b2838; padding: 5px 15px; border-radius: 15px; border: 1px solid #4186f5; color: #4186f5; font-weight: bold; }
+        
+        /* Grid */
+        .crystal-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+            background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px;
+        }
+        .gem-cell {
+            aspect-ratio: 1; border-radius: 5px; display: flex;
+            align-items: center; justify-content: center; font-size: 24px;
+            cursor: pointer; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            background: rgba(255,255,255,0.05); user-select: none;
+        }
+        .gem-cell.selected { border: 2px solid #fff; transform: scale(1.1); z-index: 10; box-shadow: 0 0 15px #4186f5; }
+        
+        .match-anim { transform: scale(0); opacity: 0; transition: all 0.3s ease; }
+
+        /* Controls */
+        .controls { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .stake-container { display: flex; background: #1b2838; border-radius: 8px; overflow: hidden; border: 1px solid #2a3f5a; }
+        .stake-info { flex-grow: 1; padding: 10px; font-size: 14px; }
+        .btn-stake { background: #4186f5; border: none; color: white; padding: 0 25px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-stake:active { background: #2a6edb; }
+        .spacer { height: 80px; }
+    </style>
+</head>
+<body>
+
+<div class="phone-mockup">
+    <div class="header">
+        <div class="score-box">SCORE: <span id="scoreVal">0</span></div>
+        <div style="font-size: 12px; color: #8fa0b0;">CRYSTAL</div>
+        <div id="soundToggle" style="cursor:pointer">🔊</div>
+    </div>
+
+    <div class="crystal-grid" id="grid"></div>
+
+    <div class="spacer"></div>
+
+    <div class="controls">
+        <div class="stake-container">
+            <div class="stake-info">
+                <b>STAKE: 40 ৳</b><br>
+                <small style="color: #5d758d;">Level: Crystal Forest</small>
+            </div>
+            <button class="btn-stake" id="resetBtn">NEW GAME</button>
+        </div>
+    </div>
+</div>
+
+<script>
+$(document).ready(function() {
+    const width = 7;
+    const gems = ['☀️', '💎', '🔮', '💚', '🧿', '❤️', '🍊'];
+    let board = [];
+    let selectedSquare = null;
+    let score = 0;
+
+    // --- SOUND ENGINE (Web Audio API) ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playTone(freq, type, duration) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    const sounds = {
+        select: () => playTone(400, 'sine', 0.1),
+        swap: () => playTone(600, 'sine', 0.2),
+        match: () => {
+            playTone(800, 'triangle', 0.3);
+            setTimeout(() => playTone(1200, 'triangle', 0.2), 100);
+        },
+        drop: () => playTone(200, 'sine', 0.05)
+    };
+
+    // --- GAME LOGIC ---
+    function createBoard() {
+        score = 0;
+        $('#scoreVal').text(score);
+        $('#grid').empty();
+        board = [];
+        for (let i = 0; i < width * width; i++) {
+            let randomGem = gems[Math.floor(Math.random() * gems.length)];
+            board.push(randomGem);
+            let cell = $('<div class="gem-cell"></div>').attr('id', i).text(randomGem);
+            $('#grid').append(cell);
+        }
+        // Ensure no matches on start
+        while(autoCheckMatches()) { /* repeat until clean */ }
+    }
+
+    $(document).on('click', '.gem-cell', function() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        let currentId = parseInt($(this).attr('id'));
+
+        if (selectedSquare === null) {
+            selectedSquare = currentId;
+            $(this).addClass('selected');
+            sounds.select();
+        } else {
+            let prevId = selectedSquare;
+            $('.gem-cell').removeClass('selected');
+            const isAdjacent = [prevId-1, prevId+1, prevId-width, prevId+width].includes(currentId);
+
+            if (isAdjacent) {
+                swapGems(prevId, currentId);
+            }
+            selectedSquare = null;
+        }
+    });
+
+    function swapGems(id1, id2) {
+        let temp = board[id1];
+        board[id1] = board[id2];
+        board[id2] = temp;
+        sounds.swap();
+        refreshUI();
+        
+        setTimeout(() => {
+            if (!checkMatches()) {
+                let tempBack = board[id1];
+                board[id1] = board[id2];
+                board[id2] = tempBack;
+                refreshUI();
+            }
+        }, 300);
+    }
+
+    function checkMatches() {
+        let matchIndices = new Set();
+        // Horizontal
+        for (let i = 0; i < 49; i++) {
+            if (i % width < 5 && board[i] === board[i+1] && board[i] === board[i+2]) {
+                matchIndices.add(i); matchIndices.add(i+1); matchIndices.add(i+2);
+            }
+        }
+        // Vertical
+        for (let i = 0; i < 35; i++) {
+            if (board[i] === board[i+width] && board[i] === board[i+width*2]) {
+                matchIndices.add(i); matchIndices.add(i+width); matchIndices.add(i+width*2);
+            }
+        }
+
+        if (matchIndices.size > 0) {
+            score += matchIndices.size * 10;
+            $('#scoreVal').text(score);
+            sounds.match();
+            
+            matchIndices.forEach(index => {
+                $(`#${index}`).addClass('match-anim');
+                board[index] = '';
+            });
+            setTimeout(moveDown, 400);
+            return true;
+        }
+        return false;
+    }
+
+    // Version of checkMatches without sound/delay for initialization
+    function autoCheckMatches() {
+        let matchIndices = new Set();
+        for (let i = 0; i < 49; i++) {
+            if (i % width < 5 && board[i] === board[i+1] && board[i] === board[i+2]) {
+                matchIndices.add(i); matchIndices.add(i+1); matchIndices.add(i+2);
+            }
+        }
+        for (let i = 0; i < 35; i++) {
+            if (board[i] === board[i+width] && board[i] === board[i+width*2]) {
+                matchIndices.add(i); matchIndices.add(i+width); matchIndices.add(i+width*2);
+            }
+        }
+        if (matchIndices.size > 0) {
+            matchIndices.forEach(idx => board[idx] = gems[Math.floor(Math.random()*gems.length)]);
+            refreshUI();
+            return true;
+        }
+        return false;
+    }
+
+    function moveDown() {
+        let dropped = false;
+        for (let i = 0; i < 42; i++) {
+            if (board[i + width] === '' && board[i] !== '') {
+                board[i + width] = board[i];
+                board[i] = '';
+                dropped = true;
+            }
+        }
+        for (let i = 0; i < width; i++) {
+            if (board[i] === '') {
+                board[i] = gems[Math.floor(Math.random() * gems.length)];
+                dropped = true;
+            }
+        }
+        refreshUI();
+        if (dropped) {
+            sounds.drop();
+            setTimeout(moveDown, 100);
+        } else {
+            setTimeout(checkMatches, 200);
+        }
+    }
+
+    function refreshUI() {
+        board.forEach((gem, i) => {
+            let cell = $(`#${i}`);
+            cell.text(gem);
+            if(gem !== '') cell.removeClass('match-anim');
+        });
+    }
+
+    $('#resetBtn').click(createBoard);
+    createBoard();
+});
+</script>
+</body>
+</html>

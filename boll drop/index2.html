@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Ball Drop Game</title>
+    <style>
+        /* CSS for Appearance and Layout */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+            font-family: sans-serif;
+            flex-direction: column;
+        }
+
+        #game-container {
+            width: 400px;
+            height: 600px;
+            background-color: #fff;
+            border: 5px solid #333;
+            position: relative;
+            overflow: hidden; /* Keeps the ball inside the boundaries */
+        }
+
+        #ball {
+            width: 20px;
+            height: 20px;
+            background-color: red;
+            border-radius: 50%;
+            position: absolute;
+            top: 10px;
+            left: 190px; /* Start in the middle */
+            z-index: 10;
+        }
+
+        #buckets-container {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .bucket {
+            width: calc(100% / 6); /* Divide container width by 6 */
+            height: 50px;
+            background-color: #4CAF50;
+            border-left: 1px solid #333;
+            border-right: 1px solid #333;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        #score-display {
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        #drop-button {
+            padding: 10px 20px;
+            font-size: 1em;
+            cursor: pointer;
+            margin-top: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="score-display">Score: 0</div>
+    <div id="game-container">
+        <div id="ball"></div>
+
+        <div id="buckets-container">
+            <div class="bucket" data-points="10" id="bucket-1">10</div>
+            <div class="bucket" data-points="50" id="bucket-2">50</div>
+            <div class="bucket" data-points="100" id="bucket-3">100</div>
+            <div class="bucket" data-points="100" id="bucket-4">100</div>
+            <div class="bucket" data-points="50" id="bucket-5">50</div>
+            <div class="bucket" data-points="10" id="bucket-6">10</div>
+        </div>
+    </div>
+    <button id="drop-button">Drop Ball</button>
+
+    <script>
+        // JavaScript for Game Logic
+
+        // --- DOM Elements ---
+        const ball = document.getElementById('ball');
+        const gameContainer = document.getElementById('game-container');
+        const buckets = document.querySelectorAll('.bucket');
+        const dropButton = document.getElementById('drop-button');
+        const scoreDisplay = document.getElementById('score-display');
+
+        // --- Game Variables ---
+        const GRAVITY = 0.5; // Controls vertical acceleration
+        const BOUNCE_DAMPING = 0.6; // How much speed is lost on a bounce (0 to 1)
+        const BALL_SIZE = 20;
+        const BUCKET_HEIGHT = 50;
+
+        let totalScore = 0;
+        let animationFrameId; // To stop the animation
+        let posX, posY; // Ball position
+        let velocityX, velocityY; // Ball speed
+
+        // --- Functions ---
+
+        /**
+         * Resets the ball to the starting position and initializes velocity.
+         */
+        function resetBall() {
+            // Cancel any running animation
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            
+            // Clear any previous bucket highlight
+            buckets.forEach(b => b.style.backgroundColor = '#4CAF50');
+
+            // Reset position to the top middle
+            posX = gameContainer.clientWidth / 2 - BALL_SIZE / 2;
+            posY = 10;
+            ball.style.left = posX + 'px';
+            ball.style.top = posY + 'px';
+
+            // Initial random horizontal velocity and a starting vertical push
+            velocityX = (Math.random() - 0.5) * 5; // -2.5 to 2.5
+            velocityY = 0;
+
+            ball.style.backgroundColor = 'red';
+            dropButton.disabled = false;
+        }
+
+        /**
+         * The main game loop: updates position, checks for collisions.
+         */
+        function gameLoop() {
+            // 1. Apply Gravity
+            velocityY += GRAVITY;
+
+            // 2. Update Position
+            posX += velocityX;
+            posY += velocityY;
+
+            // 3. Wall Collision Detection (Left/Right)
+            if (posX < 0 || posX > gameContainer.clientWidth - BALL_SIZE) {
+                // Reverse horizontal velocity and apply damping (slight loss of speed)
+                velocityX *= -1;
+                posX = Math.max(0, Math.min(posX, gameContainer.clientWidth - BALL_SIZE)); // Re-position ball exactly at the boundary
+            }
+
+            // 4. Bucket/Floor Collision Detection (Bottom)
+            const floorY = gameContainer.clientHeight - BUCKET_HEIGHT - BALL_SIZE;
+
+            if (posY >= floorY) {
+                // If the ball hits the top of the buckets
+                
+                // Stop the ball movement
+                cancelAnimationFrame(animationFrameId); 
+                
+                // Snap ball to the floor position
+                posY = floorY;
+                ball.style.top = posY + 'px'; 
+                
+                checkBucketLanding();
+                return; // Stop the loop for this round
+            }
+
+            // 5. Update Ball Style
+            ball.style.left = posX + 'px';
+            ball.style.top = posY + 'px';
+
+            // 6. Request next frame
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * Checks which bucket the ball landed in and updates the score.
+         */
+        function checkBucketLanding() {
+            const ballCenter = posX + BALL_SIZE / 2;
+            let landed = false;
+
+            buckets.forEach(bucket => {
+                const bucketLeft = bucket.offsetLeft;
+                const bucketRight = bucket.offsetLeft + bucket.offsetWidth;
+                
+                // Check if the ball's center is within the bucket's horizontal boundaries
+                if (ballCenter > bucketLeft && ballCenter < bucketRight) {
+                    
+                    // Ball landed in this bucket!
+                    landed = true;
+                    
+                    const points = parseInt(bucket.getAttribute('data-points'));
+                    totalScore += points;
+                    scoreDisplay.textContent = `Score: ${totalScore} (+${points})`;
+                    
+                    // Highlight the successful bucket
+                    bucket.style.backgroundColor = '#FFD700'; // Gold highlight
+                }
+            });
+
+            // If the ball somehow missed all 6 buckets (unlikely in this setup)
+            if (!landed) {
+                 scoreDisplay.textContent = `Score: ${totalScore} (Miss!)`;
+                 ball.style.backgroundColor = 'gray';
+            }
+        }
+
+        /**
+         * Starts the game round.
+         */
+        function startGame() {
+            dropButton.disabled = true; // Prevent multiple drops
+            resetBall();
+            // Start the physics loop
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        // --- Event Listeners ---
+        dropButton.addEventListener('click', startGame);
+
+        // --- Initialization ---
+        resetBall();
+    </script>
+</body>
+</html>

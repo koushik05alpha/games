@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Balloon Pop Shooter</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        
+        body {
+            margin: 0;
+            background: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #game-screen {
+            width: 100vw;
+            height: 100vh;
+            max-width: 450px;
+            max-height: 850px;
+            background: linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%);
+            position: relative;
+            overflow: hidden;
+            border: 8px solid #333;
+            border-radius: 15px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        /* UI Elements */
+        #header {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            z-index: 100;
+            position: relative;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        /* Game Objects */
+        #bow-area {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            transition: transform 0.1s;
+        }
+
+        #bow {
+            font-size: 60px;
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        .arrow {
+            position: absolute;
+            font-size: 35px;
+            z-index: 40;
+            color: #333;
+        }
+
+        .balloon {
+            position: absolute;
+            bottom: -80px;
+            width: 50px;
+            height: 65px;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+            box-shadow: inset -5px -5px 10px rgba(0,0,0,0.1);
+            z-index: 30;
+        }
+
+        /* Game Over Overlay */
+        #overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 1000;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            background: #ff4757;
+            border: none;
+            color: white;
+            border-radius: 30px;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-screen">
+        <div id="header">
+            <div class="stat-box">Score: <span id="score">0</span></div>
+            <div class="stat-box">Time: <span id="timer">60</span></div>
+        </div>
+
+        <div id="bow-area">
+            <div id="bow">🏹</div>
+        </div>
+
+        <div id="overlay">
+            <h1>TIME'S UP!</h1>
+            <p>Your Score: <span id="final-score">0</span></p>
+            <button onclick="location.reload()">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            let score = 0;
+            let timeLeft = 60;
+            let isPlaying = true;
+            const $screen = $('#game-screen');
+            const $bowArea = $('#bow-area');
+
+            // 1. Timer Logic
+            const gameTimer = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    $('#timer').text(timeLeft);
+                } else {
+                    endGame();
+                }
+            }, 1000);
+
+            function endGame() {
+                isPlaying = false;
+                clearInterval(gameTimer);
+                $('#final-score').text(score);
+                $('#overlay').css('display', 'flex');
+            }
+
+            // 2. Shooting Mechanic (Touch/Click)
+            $screen.on('mousedown touchstart', function(e) {
+                if (!isPlaying) return;
+
+                // Visual "Pull" effect
+                $bowArea.css('transform', 'translateX(-50%) scale(0.8)');
+                
+                // Fire Arrow
+                shootArrow();
+
+                setTimeout(() => {
+                    $bowArea.css('transform', 'translateX(-50%) scale(1)');
+                }, 150);
+            });
+
+            function shootArrow() {
+                const startPos = $bowArea.position();
+                const $arrow = $('<div class="arrow">↑</div>');
+                
+                $arrow.css({
+                    left: ($screen.width() / 2) - 10 + 'px',
+                    bottom: '80px'
+                });
+
+                $screen.append($arrow);
+
+                // Speed of arrow
+                $arrow.animate({ bottom: '100%' }, {
+                    duration: 700,
+                    easing: 'linear',
+                    step: function() {
+                        checkCollision($(this));
+                    },
+                    complete: function() {
+                        $(this).remove();
+                    }
+                });
+            }
+
+            // 3. Balloon Spawning
+            function createBalloon() {
+                if (!isPlaying) return;
+
+                const colors = ['#ff4757', '#2ed573', '#1e90ff', '#ffa502', '#5352ed'];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                const randomX = Math.random() * ($screen.width() - 60);
+                const randomSpeed = 3000 + Math.random() * 4000; // Varying speeds for prediction
+                const value = Math.random() > 0.8 ? 50 : 10; // Special balloons
+
+                const $balloon = $('<div class="balloon">🎈</div>');
+                $balloon.css({
+                    left: randomX,
+                    backgroundColor: randomColor,
+                    fontSize: value === 50 ? '30px' : '20px'
+                });
+
+                $balloon.data('value', value);
+                $screen.append($balloon);
+
+                $balloon.animate({ bottom: '110%' }, {
+                    duration: randomSpeed,
+                    easing: 'linear',
+                    complete: function() {
+                        $(this).remove();
+                    }
+                });
+
+                // Next balloon spawn timing
+                setTimeout(createBalloon, 800 + Math.random() * 1000);
+            }
+
+            // 4. Collision Detection
+            function checkCollision($arrow) {
+                $('.balloon').each(function() {
+                    const $b = $(this);
+                    
+                    const aRect = $arrow[0].getBoundingClientRect();
+                    const bRect = $b[0].getBoundingClientRect();
+
+                    if (!(aRect.right < bRect.left || 
+                          aRect.left > bRect.right || 
+                          aRect.bottom < bRect.top || 
+                          aRect.top > bRect.bottom)) {
+                        
+                        // Hit!
+                        score += $b.data('value');
+                        $('#score').text(score);
+                        
+                        $b.stop().fadeOut(100, function() { $(this).remove(); });
+                        $arrow.remove();
+                    }
+                });
+            }
+
+            // Start Game
+            createBalloon();
+        });
+    </script>
+</body>
+</html>

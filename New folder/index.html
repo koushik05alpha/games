@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Bird Hunter - Mobile Game</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Start Screen -->
+    <div id="start-screen" class="screen active">
+      <div class="start-content">
+        <div class="game-logo">
+          <span class="logo-icon">🎯</span>
+          <h1>Bird Hunter</h1>
+        </div>
+        <p class="tagline">Tap the birds before they escape!</p>
+        <button id="start-btn" class="btn-primary">
+          <span>▶</span> START GAME
+        </button>
+        <div class="game-info">
+          <div class="info-item">
+            <span class="info-icon">⏱️</span>
+            <span>30 seconds</span>
+          </div>
+          <div class="info-item">
+            <span class="info-icon">🎯</span>
+            <span>Tap to shoot</span>
+          </div>
+        </div>
+      </div>
+      <div class="decorative-birds">
+        <div class="deco-bird bird-1">🐦</div>
+        <div class="deco-bird bird-2">🐦</div>
+        <div class="deco-bird bird-3">🐦</div>
+      </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+      <!-- Top HUD -->
+      <div class="hud">
+        <div class="hud-left">
+          <div class="score-box">
+            <span class="score-label">SCORE</span>
+            <span id="score" class="score-value">0</span>
+          </div>
+        </div>
+        <div class="hud-center">
+          <div class="timer-box">
+            <div class="timer-ring">
+              <svg viewBox="0 0 36 36">
+                <path
+                  class="timer-bg"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+                <path
+                  id="timer-progress"
+                  class="timer-fill"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+              </svg>
+              <span id="timer" class="timer-text">30</span>
+            </div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <div class="combo-box">
+            <span class="combo-label">COMBO</span>
+            <span id="combo" class="combo-value">x1</span>
+          </div>
+          <button id="pause-btn" class="pause-btn">⏸</button>
+        </div>
+      </div>
+
+      <!-- Game Area -->
+      <div id="game-area" class="game-area">
+        <!-- Desert Background Layers -->
+        <div class="bg-layer bg-sky"></div>
+        <div class="bg-layer bg-mountains"></div>
+        <div class="bg-layer bg-desert"></div>
+
+        <!-- Cacti decorations -->
+        <div class="cactus cactus-1">🌵</div>
+        <div class="cactus cactus-2">🌵</div>
+        <div class="cactus cactus-3">🌵</div>
+
+        <!-- Crosshair -->
+        <div id="crosshair" class="crosshair">
+          <div class="crosshair-ring"></div>
+          <div class="crosshair-dot"></div>
+          <div class="crosshair-line line-top"></div>
+          <div class="crosshair-line line-bottom"></div>
+          <div class="crosshair-line line-left"></div>
+          <div class="crosshair-line line-right"></div>
+        </div>
+      </div>
+
+      <!-- Bottom HUD -->
+      <div class="bottom-hud">
+        <div class="hits-display">
+          <span class="hits-label">HITS</span>
+          <span id="hits" class="hits-value">0</span>
+        </div>
+        <div class="misses-display">
+          <span class="misses-label">MISSES</span>
+          <span id="misses" class="misses-value">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="screen overlay">
+      <div class="pause-content">
+        <h2>PAUSED</h2>
+        <button id="resume-btn" class="btn-primary">
+          <span>▶</span> RESUME
+        </button>
+        <button id="quit-btn" class="btn-secondary">
+          <span>🏠</span> QUIT
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="screen overlay">
+      <div class="gameover-content">
+        <div class="gameover-header">
+          <span class="gameover-icon">🏆</span>
+          <h2>GAME OVER</h2>
+        </div>
+        <div class="final-stats">
+          <div class="stat-row">
+            <span class="stat-label">Final Score</span>
+            <span id="final-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Birds Hit</span>
+            <span id="final-hits" class="stat-value">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Accuracy</span>
+            <span id="accuracy" class="stat-value">0%</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Best Combo</span>
+            <span id="best-combo" class="stat-value">x1</span>
+          </div>
+        </div>
+        <div class="star-rating" id="star-rating">
+          <span class="star">⭐</span>
+          <span class="star">⭐</span>
+          <span class="star">⭐</span>
+        </div>
+        <button id="restart-btn" class="btn-primary">
+          <span>🔄</span> PLAY AGAIN
+        </button>
+        <button id="home-btn" class="btn-secondary">
+          <span>🏠</span> HOME
+        </button>
+      </div>
+    </div>
+
+    <!-- Hit Effect -->
+    <div id="hit-effect" class="hit-effect"></div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

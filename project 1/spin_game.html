@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invite Wheel Game - jQuery Version</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+      :root {
+        --primary-red: #ff3b2f;
+        --gold: #ffcf4b;
+        --dark-gold: #cc8e00;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(180deg, #ff5e3a 0%, #ff2d55 100%);
+        font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100vh;
+        overflow: hidden;
+        color: white;
+      }
+
+      /* --- Header & Balance --- */
+      .balance-container {
+        text-align: center;
+        margin-top: 30px;
+      }
+      .timer {
+        font-size: 14px;
+        opacity: 0.9;
+        margin-bottom: 5px;
+      }
+
+      .balance-amount {
+        font-size: 48px;
+        font-weight: bold;
+        background: linear-gradient(to bottom, #fff7ad 0%, #ffcf4b 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+        margin: 5px 0;
+      }
+
+      .cashout-btn {
+        background: linear-gradient(180deg, #ffb347, #ffcc33);
+        color: #d35400;
+        border: none;
+        padding: 10px 45px;
+        border-radius: 25px;
+        font-weight: bold;
+        font-size: 18px;
+        margin-top: 10px;
+        box-shadow: 0 4px 0 var(--dark-gold);
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+
+      /* --- Wheel Styling --- */
+      .wheel-outer-ring {
+        position: relative;
+        width: 340px;
+        height: 340px;
+        margin-top: 35px;
+        border: 8px solid var(--gold);
+        border-radius: 50%;
+        background: #ff4d4d;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.4), inset 0 0 10px rgba(0, 0, 0, 0.2);
+        padding: 10px;
+      }
+
+      #wheel {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+      }
+
+      .pointer {
+        position: absolute;
+        top: -15px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 50px;
+        height: 40px;
+        background: white;
+        clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 50% 80%, 0% 100%);
+        z-index: 20;
+      }
+
+      .center-btn {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 80px;
+        height: 80px;
+        background: radial-gradient(circle, #fff, var(--gold));
+        border: 4px solid #ff4d4d;
+        border-radius: 50%;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        cursor: pointer;
+      }
+      .center-btn b { color: #ff2d55; font-size: 24px; line-height: 1; }
+      .center-btn span { color: #ff2d55; font-size: 10px; font-weight: bold; }
+
+      .invite-btn {
+        position: absolute;
+        bottom: 40px;
+        background: linear-gradient(180deg, #ffd700, #ffb900);
+        color: #b35900;
+        padding: 15px 30px;
+        border-radius: 30px;
+        font-weight: bold;
+        font-size: 18px;
+        border: none;
+        box-shadow: 0 4px 0 var(--dark-gold);
+        cursor: pointer;
+      }
+
+      /* --- Win Popup --- */
+      .popup-overlay {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        backdrop-filter: blur(5px);
+      }
+
+      .popup-content {
+        background: linear-gradient(180deg, #ff5e3a 0%, #ff2d55 100%);
+        width: 80%;
+        max-width: 320px;
+        padding: 40px 20px;
+        border-radius: 30px;
+        border: 5px solid var(--gold);
+        text-align: center;
+      }
+
+      .prize-display {
+        margin: 20px 0;
+        font-size: 48px;
+        font-weight: bold;
+        color: var(--gold);
+      }
+
+      .claim-btn {
+        background: linear-gradient(180deg, #ffd700, #ffb900);
+        color: #b35900;
+        border: none;
+        padding: 15px;
+        border-radius: 50px;
+        font-weight: bold;
+        width: 100%;
+        cursor: pointer;
+        box-shadow: 0 5px 0 var(--dark-gold);
+      }
+    </style>
+  </head>
+  <body>
+    <audio id="tickSound" src="https://www.soundjay.com/buttons/button-50.mp3"></audio>
+    <audio id="winSound" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+
+    <div class="balance-container">
+      <div class="timer" id="countdown">my amount(71:59:25)</div>
+      <div class="balance-amount">৳ <span id="balance">0</span></div>
+      <button class="cashout-btn">Cash Out</button>
+    </div>
+
+    <div class="wheel-outer-ring">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="400" height="400"></canvas>
+      <div class="center-btn" id="spinTrigger">
+        <b>X1</b>
+        <span>FREE SPIN</span>
+      </div>
+    </div>
+
+    <button class="invite-btn">INVITE FRIENDS TO GET SPIN</button>
+
+    <div id="winPopup" class="popup-overlay">
+      <div class="popup-content">
+        <h2 style="margin: 0">CONGRATULATIONS!</h2>
+        <div class="prize-display">৳ <span id="winAmount">0</span></div>
+        <p>Added to your balance successfully!</p>
+        <button class="claim-btn" id="claimBtn">CLAIM NOW</button>
+      </div>
+    </div>
+
+    <script>
+      $(document).ready(function () {
+        const $canvas = $("#wheel");
+        const ctx = $canvas[0].getContext("2d"); // Canvas still needs 2d context from raw element
+        const $tickSound = $("#tickSound");
+        const $winSound = $("#winSound");
+
+        const prizes = [
+          { label: "100", weight: 1 },
+          { label: "85", weight: 5 },
+          { label: "65", weight: 10 },
+          { label: "75", weight: 10 },
+          { label: "80", weight: 10 },
+          { label: "0.50", weight: 40 },
+          { label: "50", weight: 15 },
+          { label: "55", weight: 15 },
+        ];
+
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        // 1. Draw Wheel (Initialization)
+        function drawWheel() {
+          const numSlices = prizes.length;
+          const sliceAngle = (2 * Math.PI) / numSlices;
+
+          prizes.forEach((prize, i) => {
+            ctx.save();
+            ctx.beginPath();
+            ctx.fillStyle = i % 2 === 0 ? "#fff9c4" : "#ffffff";
+            ctx.moveTo(200, 200);
+            ctx.arc(200, 200, 200, i * sliceAngle, (i + 1) * sliceAngle);
+            ctx.fill();
+
+            ctx.translate(200, 200);
+            ctx.rotate(i * sliceAngle + sliceAngle / 2);
+            ctx.fillStyle = "#ff2d55";
+            ctx.font = "bold 20px Arial";
+            ctx.textAlign = "right";
+            ctx.fillText("৳" + prize.label, 170, 8);
+            ctx.restore();
+          });
+        }
+        drawWheel();
+
+        // 2. Spin Logic
+        $("#spinTrigger").on("click", function () {
+          if (isSpinning) return;
+          isSpinning = true;
+
+          const pool = [];
+          prizes.forEach((p, i) => {
+            for (let w = 0; w < p.weight; w++) pool.push(i);
+          });
+          const winIdx = pool[Math.floor(Math.random() * pool.length)];
+
+          const sliceDeg = 360 / prizes.length;
+          const extraSpins = (Math.floor(Math.random() * 5) + 5) * 360;
+          const targetRotation = extraSpins + (360 - winIdx * sliceDeg) - sliceDeg / 2;
+
+          currentRotation += targetRotation;
+          $canvas.css("transform", `rotate(${currentRotation}deg)`);
+
+          let tickInterval = setInterval(() => {
+            $tickSound[0].play().catch(() => {});
+          }, 150);
+
+          setTimeout(() => {
+            clearInterval(tickInterval);
+            isSpinning = false;
+            $winSound[0].play();
+
+            $("#winAmount").text(prizes[winIdx].label);
+            $("#winPopup").fadeIn(300).css("display", "flex");
+
+            let curBal = parseFloat($("#balance").text());
+            let newVal = (curBal + parseFloat(prizes[winIdx].label)).toFixed(2);
+            $("#balance").text(newVal);
+          }, 4000);
+        });
+
+        // 3. Popup Close
+        $("#claimBtn").on("click", function () {
+          $("#winPopup").fadeOut(300);
+        });
+
+        // 4. Countdown Timer Logic
+        function startCountdown() {
+          const $timer = $("#countdown");
+          let timeParts = $timer.text().match(/\d+/g);
+          
+          let totalSeconds =
+            parseInt(timeParts[0]) * 3600 +
+            parseInt(timeParts[1]) * 60 +
+            parseInt(timeParts[2]);
+
+          const interval = setInterval(() => {
+            if (totalSeconds <= 0) {
+              clearInterval(interval);
+              $timer.text("my amount(00:00:00)");
+              return;
+            }
+
+            totalSeconds--;
+
+            let h = Math.floor(totalSeconds / 3600);
+            let m = Math.floor((totalSeconds % 3600) / 60);
+            let s = totalSeconds % 60;
+
+            let display = `my amount(${h.toString().padStart(2, "0")}:${m
+              .toString()
+              .padStart(2, "0")}:${s.toString().padStart(2, "0")})`;
+            
+            $timer.text(display);
+          }, 1000);
+        }
+
+        startCountdown();
+      });
+    </script>
+  </body>
+</html>

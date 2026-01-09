@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slingshot Bottle Game</title>
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #222;
+  display: flex;
+  justify-content: center;
+  font-family: Arial, sans-serif;
+  touch-action: none;
+}
+
+#game-wrapper {
+  width: 430px;
+  height: 100vh;
+  position: relative;
+  background: #cfefff;
+  overflow: hidden;
+}
+
+canvas {
+  width: 430px;
+  height: 100vh;
+  display: block;
+  background: linear-gradient(#cfefff, #9be29b);
+}
+
+.hint {
+  position: absolute;
+  bottom: 10px;
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+  color: #333;
+  pointer-events: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game-wrapper">
+  <canvas id="game"></canvas>
+  <div class="hint">Drag & release the ball</div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// Fixed size
+function resize() {
+  canvas.width = 430;
+  canvas.height = window.innerHeight;
+  sling.y = canvas.height - 120;
+}
+window.addEventListener("resize", resize);
+
+// Physics
+const gravity = 0.4;
+
+// Slingshot
+const sling = { x: 80, y: 0 };
+
+// Ball
+let ball = createBall();
+function createBall() {
+  return {
+    x: sling.x,
+    y: sling.y,
+    vx: 0,
+    vy: 0,
+    r: 12,
+    launched: false
+  };
+}
+
+// 🔼 Bottles at TOP
+let bottles = [];
+function resetBottles() {
+  bottles = [];
+
+  const centerX = canvas.width / 2;
+  const startY = 80; // top offset
+  const colors = ["green", "red", "blue", "purple", "orange"];
+  let i = 0;
+
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col <= row; col++) {
+      bottles.push({
+        x: centerX + col * 35 - row * 18 - 10,
+        y: startY + row * 50,
+        w: 20,
+        h: 40,
+        hit: false,
+        color: colors[i++ % colors.length]
+      });
+    }
+  }
+}
+
+// Input
+let dragging = false;
+
+canvas.addEventListener("pointerdown", e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+
+  if (Math.hypot(x - ball.x, y - ball.y) < 30 && !ball.launched) {
+    dragging = true;
+  }
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const rect = canvas.getBoundingClientRect();
+  ball.x = e.clientX - rect.left;
+  ball.y = e.clientY - rect.top;
+});
+
+canvas.addEventListener("pointerup", () => {
+  if (!dragging) return;
+  dragging = false;
+  ball.vx = (sling.x - ball.x) * 0.25;
+  ball.vy = (sling.y - ball.y) * 0.25;
+  ball.launched = true;
+});
+
+// Collision
+function hitBottle(b) {
+  return (
+    ball.x > b.x &&
+    ball.x < b.x + b.w &&
+    ball.y > b.y &&
+    ball.y < b.y + b.h
+  );
+}
+
+// Game Loop
+function update() {
+  if (ball.launched) {
+    ball.vy += gravity;
+    ball.x += ball.vx;
+    ball.y += ball.vy;
+  }
+
+  bottles.forEach(b => {
+    if (!b.hit && hitBottle(b)) {
+      b.hit = true;
+      ball.vx *= 0.6;
+      ball.vy *= -0.6;
+    }
+  });
+
+  if (ball.y > canvas.height) {
+    ball = createBall();
+    resetBottles();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Slingshot
+  ctx.strokeStyle = "#5b3a1e";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(sling.x - 15, sling.y);
+  ctx.lineTo(sling.x, sling.y - 40);
+  ctx.lineTo(sling.x + 15, sling.y);
+  ctx.stroke();
+
+  // Aim line
+  if (dragging) {
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(ball.x, ball.y);
+    ctx.lineTo(sling.x, sling.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Ball
+  ctx.fillStyle = "crimson";
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Bottles
+  bottles.forEach(b => {
+    if (b.hit) return;
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+  });
+}
+
+// Start
+resize();
+resetBottles();
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>

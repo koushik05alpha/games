@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Space Blaster - Mobile Shooting Game</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="game-container">
+      <!-- Mobile Phone Frame -->
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen" id="gameScreen">
+          <!-- Start Screen -->
+          <div class="screen start-screen" id="startScreen">
+            <div class="stars-bg"></div>
+            <div class="title-container">
+              <h1 class="game-title">SPACE</h1>
+              <h1 class="game-title accent">BLASTER</h1>
+              <p class="tagline">Defend the Galaxy</p>
+            </div>
+            <div class="spaceship-preview">
+              <div class="preview-ship"></div>
+              <div class="ship-glow"></div>
+            </div>
+            <button class="btn-start" id="btnStart">
+              <span class="btn-text">START MISSION</span>
+              <div class="btn-glow"></div>
+            </button>
+            <div class="high-score-display">
+              <span class="label">HIGH SCORE</span>
+              <span class="score" id="highScoreDisplay">0</span>
+            </div>
+          </div>
+
+          <!-- Game Screen -->
+          <div class="screen game-screen hidden" id="gameArea">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- HUD -->
+            <div class="game-hud">
+              <div class="hud-left">
+                <div class="score-container">
+                  <span class="score-label">SCORE</span>
+                  <span class="score-value" id="scoreValue">0</span>
+                </div>
+              </div>
+              <div class="hud-center">
+                <div class="wave-indicator">
+                  <span class="wave-label">WAVE</span>
+                  <span class="wave-value" id="waveValue">1</span>
+                </div>
+              </div>
+              <div class="hud-right">
+                <div class="health-container">
+                  <span class="health-label">SHIELD</span>
+                  <div class="health-bar">
+                    <div class="health-fill" id="healthFill"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Power-up Indicators -->
+            <div class="powerup-indicators" id="powerupIndicators">
+              <!-- Power-ups will be added dynamically -->
+            </div>
+
+            <!-- Touch Controls -->
+            <div class="touch-controls">
+              <div class="control-zone left-zone" id="leftZone">
+                <div class="joystick-base">
+                  <div class="joystick-stick" id="joystick"></div>
+                </div>
+              </div>
+              <div class="control-zone right-zone" id="rightZone">
+                <button class="fire-button" id="fireButton">
+                  <div class="fire-icon"></div>
+                  <div class="fire-pulse"></div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Pause Button -->
+            <button class="pause-button" id="pauseButton">
+              <div class="pause-icon">
+                <span></span>
+                <span></span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Pause Screen -->
+          <div class="screen pause-screen hidden" id="pauseScreen">
+            <div class="pause-overlay">
+              <h2 class="pause-title">PAUSED</h2>
+              <div class="pause-menu">
+                <button class="menu-btn" id="btnResume">
+                  <span class="menu-icon resume-icon"></span>
+                  <span>RESUME</span>
+                </button>
+                <button class="menu-btn" id="btnRestart">
+                  <span class="menu-icon restart-icon"></span>
+                  <span>RESTART</span>
+                </button>
+                <button class="menu-btn" id="btnQuit">
+                  <span class="menu-icon quit-icon"></span>
+                  <span>MAIN MENU</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Game Over Screen -->
+          <div class="screen gameover-screen hidden" id="gameoverScreen">
+            <div class="gameover-content">
+              <h2 class="gameover-title">MISSION FAILED</h2>
+              <div class="final-stats">
+                <div class="stat-item">
+                  <span class="stat-label">FINAL SCORE</span>
+                  <span class="stat-value" id="finalScore">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">ENEMIES DESTROYED</span>
+                  <span class="stat-value" id="enemiesDestroyed">0</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">WAVE REACHED</span>
+                  <span class="stat-value" id="waveReached">1</span>
+                </div>
+                <div
+                  class="stat-item highlight"
+                  id="newHighScore"
+                  style="display: none"
+                >
+                  <span class="stat-label">🏆 NEW HIGH SCORE! 🏆</span>
+                </div>
+              </div>
+              <div class="gameover-buttons">
+                <button class="btn-retry" id="btnRetry">
+                  <span>TRY AGAIN</span>
+                </button>
+                <button class="btn-menu" id="btnMenu">
+                  <span>MAIN MENU</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-home-indicator"></div>
+      </div>
+
+      <!-- Decorative Elements -->
+      <div class="floating-particles">
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+      </div>
+    </div>
+
+    <script src="game.js"></script>
+  </body>
+</html>

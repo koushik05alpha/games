@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ball Drop Game</title>
+    <style>
+        /* CSS Styles */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+            font-family: Arial, sans-serif;
+            overflow: hidden; /* Prevent scrollbars from game movement */
+        }
+
+        #game-container {
+            width: 400px;
+            height: 600px;
+            border: 2px solid #333;
+            background-color: #fff;
+            position: relative;
+            overflow: hidden; /* Keep game elements inside */
+        }
+
+        #score-board {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .ball {
+            width: 30px;
+            height: 30px;
+            background-color: #ff6347; /* Tomato Red */
+            border-radius: 50%;
+            position: absolute;
+            top: -30px; /* Start above the screen */
+        }
+
+        #basket {
+            width: 80px;
+            height: 20px;
+            background-color: #4682b4; /* Steel Blue */
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 5px 5px 0 0;
+            box-shadow: 0 -3px 5px rgba(0,0,0,0.3);
+        }
+
+        /* End Game Overlay */
+        #game-over-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 2em;
+        }
+
+        #restart-button {
+            padding: 10px 20px;
+            margin-top: 20px;
+            font-size: 0.5em;
+            cursor: pointer;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="score-board">Score: <span id="score">0</span></div>
+        <div id="basket"></div>
+
+        <div id="game-over-overlay">
+            <h2>Game Over!</h2>
+            <p>Your final score: <span id="final-score">0</span></p>
+            <button id="restart-button">Restart Game</button>
+        </div>
+    </div>
+
+    
+
+    <script>
+        // JavaScript Logic
+        const gameContainer = document.getElementById('game-container');
+        const basket = document.getElementById('basket');
+        const scoreElement = document.getElementById('score');
+        const gameOverOverlay = document.getElementById('game-over-overlay');
+        const finalScoreElement = document.getElementById('final-score');
+        const restartButton = document.getElementById('restart-button');
+
+        let score = 0;
+        let isGameOver = false;
+        let ballInterval;
+        let gameLoopInterval;
+
+        const GAME_WIDTH = gameContainer.clientWidth;
+        const GAME_HEIGHT = gameContainer.clientHeight;
+        const BASKET_WIDTH = basket.clientWidth;
+        const BASKET_HEIGHT = basket.clientHeight;
+        const BALL_SIZE = 30;
+        const DROP_SPEED = 2; // Pixels per frame
+
+        /**
+         * ## Game Control Functions
+         */
+
+        function updateScore(points) {
+            score += points;
+            scoreElement.textContent = score;
+        }
+
+        function spawnBall() {
+            if (isGameOver) return;
+
+            const ball = document.createElement('div');
+            ball.classList.add('ball');
+            // Random horizontal starting position within game bounds
+            const startX = Math.random() * (GAME_WIDTH - BALL_SIZE);
+            ball.style.left = `${startX}px`;
+            gameContainer.insertBefore(ball, gameOverOverlay); // Insert before overlay
+
+            // Store the ball's position and speed in its dataset
+            ball.dataset.y = -BALL_SIZE;
+            ball.dataset.speed = DROP_SPEED + Math.random() * 1.5; // Slightly varied speed
+
+            return ball;
+        }
+
+        function moveBall(ball) {
+            let y = parseFloat(ball.dataset.y) + parseFloat(ball.dataset.speed);
+            ball.dataset.y = y;
+            ball.style.top = `${y}px`;
+
+            // Check for collision or miss
+            if (y > GAME_HEIGHT - BASKET_HEIGHT - BALL_SIZE) {
+                if (checkCollision(ball)) {
+                    // **Hit/Catch**
+                    updateScore(10);
+                    ball.remove();
+                } else if (y >= GAME_HEIGHT) {
+                    // **Miss**
+                    ball.remove();
+                    endGame();
+                }
+            }
+        }
+
+        function checkCollision(ball) {
+            const ballX = ball.offsetLeft;
+            const basketX = basket.offsetLeft;
+
+            // Simple check: Ball's X-position overlaps with Basket's X-position
+            return (
+                ballX + BALL_SIZE > basketX &&
+                ballX < basketX + BASKET_WIDTH
+            );
+        }
+
+        function endGame() {
+            isGameOver = true;
+            clearInterval(ballInterval);
+            clearInterval(gameLoopInterval);
+            finalScoreElement.textContent = score;
+            gameOverOverlay.style.display = 'flex';
+        }
+
+        function resetGame() {
+            isGameOver = false;
+            score = 0;
+            scoreElement.textContent = 0;
+            gameOverOverlay.style.display = 'none';
+
+            // Remove all existing balls
+            document.querySelectorAll('.ball').forEach(ball => ball.remove());
+
+            // Reset basket position
+            basket.style.left = '50%';
+
+            startGame();
+        }
+
+        function startGame() {
+            // Spawn a new ball every 1.5 to 2.5 seconds
+            const minSpawnTime = 1500;
+            const maxSpawnTime = 2500;
+            let currentSpawnTime = minSpawnTime;
+
+            const spawnLoop = () => {
+                spawnBall();
+                // Randomize next spawn time slightly
+                currentSpawnTime = minSpawnTime + Math.random() * (maxSpawnTime - minSpawnTime);
+                ballInterval = setTimeout(spawnLoop, currentSpawnTime);
+            };
+
+            // Start the ball spawning loop
+            ballInterval = setTimeout(spawnLoop, currentSpawnTime);
+
+
+            // Main game loop (runs constantly to move elements)
+            gameLoopInterval = setInterval(() => {
+                if (isGameOver) return;
+                document.querySelectorAll('.ball').forEach(moveBall);
+            }, 1000 / 60); // 60 frames per second
+        }
+
+        /**
+         * ## Event Listeners
+         */
+
+        // 1. Mouse movement to control the basket
+        gameContainer.addEventListener('mousemove', (event) => {
+            if (isGameOver) return;
+
+            // Get mouse X position relative to the game container
+            const mouseX = event.clientX - gameContainer.getBoundingClientRect().left;
+
+            // Calculate new basket position (center of basket should be at mouse X)
+            let newBasketX = mouseX - (BASKET_WIDTH / 2);
+
+            // Keep the basket within the left and right boundaries
+            newBasketX = Math.max(0, newBasketX); // Left boundary
+            newBasketX = Math.min(GAME_WIDTH - BASKET_WIDTH, newBasketX); // Right boundary
+
+            basket.style.left = `${newBasketX}px`;
+            basket.style.transform = 'none'; // Remove the initial center transform
+        });
+
+        // 2. Restart button handler
+        restartButton.addEventListener('click', resetGame);
+
+        /**
+         * ## Initialize Game
+         */
+        startGame();
+
+    </script>
+</body>
+</html>

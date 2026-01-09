@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bottle Shooting Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #222;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    #gameContainer {
+      text-align: center;
+    }
+
+    canvas {
+      background: linear-gradient(#87ceeb, #4caf50);
+      border: 4px solid #fff;
+      cursor: crosshair;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="gameContainer">
+  <h1>Bottle Shooting Game</h1>
+  <p>Score: <span id="score">0</span></p>
+  <canvas id="gameCanvas" width="600" height="400"></canvas>
+</div>
+
+<script>
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const scoreEl = document.getElementById("score");
+
+  let score = 0;
+
+  const bottle = {
+    x: Math.random() * 540 + 30,
+    y: Math.random() * 200 + 100,
+    width: 30,
+    height: 80
+  };
+
+  function drawBottle() {
+    ctx.fillStyle = "green";
+    ctx.fillRect(bottle.x, bottle.y, bottle.width, bottle.height);
+
+    ctx.fillStyle = "white";
+    ctx.fillRect(bottle.x + 5, bottle.y + 10, 20, 10);
+  }
+
+  function resetBottle() {
+    bottle.x = Math.random() * 540 + 30;
+    bottle.y = Math.random() * 200 + 100;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBottle();
+    requestAnimationFrame(draw);
+  }
+
+  canvas.addEventListener("click", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    if (
+      mouseX > bottle.x &&
+      mouseX < bottle.x + bottle.width &&
+      mouseY > bottle.y &&
+      mouseY < bottle.y + bottle.height
+    ) {
+      score++;
+      scoreEl.textContent = score;
+      resetBottle();
+    }
+  });
+
+  draw();
+</script>
+
+</body>
+</html>

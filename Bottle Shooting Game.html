@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bottle Shooter</title>
+    <style>
+        body {
+            margin: 0;
+            background: #222;
+            color: white;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 70%, #654321 70%, #654321 100%);
+            cursor: crosshair;
+        }
+
+        .bottle {
+            position: absolute;
+            width: 40px;
+            height: 80px;
+            background-color: #2e7d32;
+            border-radius: 5px 5px 2px 2px;
+            bottom: 30%;
+            transition: transform 0.2s;
+        }
+
+        /* Simple CSS bottle shape */
+        .bottle::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 10px;
+            width: 20px;
+            height: 25px;
+            background-color: #2e7d32;
+            border-radius: 3px;
+        }
+
+        .stats {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            pointer-events: none;
+        }
+
+        .shattered {
+            transform: scale(0) rotate(180deg);
+            opacity: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="stats">Score: <span id="score">0</span></div>
+</div>
+
+<script>
+    const container = document.getElementById('game-container');
+    const scoreElement = document.getElementById('score');
+    let score = 0;
+
+    function createBottle() {
+        const bottle = document.createElement('div');
+        bottle.classList.add('bottle');
+        
+        // Random horizontal position
+        const posX = Math.random() * (window.innerWidth - 60);
+        bottle.style.left = `${posX}px`;
+
+        // Add click event to "shoot"
+        bottle.addEventListener('mousedown', function() {
+            if (!bottle.classList.contains('shattered')) {
+                score++;
+                scoreElement.innerText = score;
+                shatterBottle(bottle);
+            }
+        });
+
+        container.appendChild(bottle);
+
+        // Remove bottle after 3 seconds if not hit
+        setTimeout(() => {
+            if (bottle.parentNode) {
+                bottle.remove();
+            }
+        }, 3000);
+    }
+
+    function shatterBottle(el) {
+        el.classList.add('shattered');
+        setTimeout(() => el.remove(), 200);
+    }
+
+    // Spawn a new bottle every 800ms
+    setInterval(createBottle, 800);
+</script>
+
+</body>
+</html>

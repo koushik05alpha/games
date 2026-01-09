@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Sniper Elite - Shooting Game</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Preloader -->
+    <div id="preloader">
+      <div class="loader-content">
+        <div class="scope-loader"></div>
+        <h2>LOADING...</h2>
+        <div class="loading-bar">
+          <div class="loading-progress"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Menu Screen -->
+    <div id="menu-screen" class="screen">
+      <div class="menu-bg"></div>
+      <div class="menu-overlay"></div>
+      <div class="menu-content">
+        <div class="game-logo">
+          <div class="crosshair-icon">⊕</div>
+          <h1>SNIPER<span>ELITE</span></h1>
+          <p class="tagline">DEADLY PRECISION</p>
+        </div>
+        <div class="menu-buttons">
+          <button id="play-btn" class="menu-btn primary">
+            <span class="btn-icon">▶</span>
+            <span class="btn-text">PLAY MISSION</span>
+          </button>
+          <button id="levels-btn" class="menu-btn">
+            <span class="btn-icon">📋</span>
+            <span class="btn-text">SELECT LEVEL</span>
+          </button>
+          <button id="settings-btn" class="menu-btn">
+            <span class="btn-icon">⚙</span>
+            <span class="btn-text">SETTINGS</span>
+          </button>
+        </div>
+        <div class="high-score-display">
+          <span class="label">HIGH SCORE</span>
+          <span id="menu-high-score" class="score-value">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Select Screen -->
+    <div id="level-screen" class="screen hidden">
+      <div class="screen-header">
+        <button id="level-back-btn" class="back-btn">←</button>
+        <h2>SELECT MISSION</h2>
+      </div>
+      <div class="levels-grid">
+        <div class="level-card unlocked" data-level="1">
+          <div class="level-number">01</div>
+          <div class="level-name">URBAN ASSAULT</div>
+          <div class="level-stars">★★★</div>
+        </div>
+        <div class="level-card unlocked" data-level="2">
+          <div class="level-number">02</div>
+          <div class="level-name">ROOFTOP HUNT</div>
+          <div class="level-stars">★★☆</div>
+        </div>
+        <div class="level-card unlocked" data-level="3">
+          <div class="level-number">03</div>
+          <div class="level-name">NIGHT OPS</div>
+          <div class="level-stars">★☆☆</div>
+        </div>
+        <div class="level-card locked" data-level="4">
+          <div class="level-number">04</div>
+          <div class="level-name">DESERT STORM</div>
+          <div class="lock-icon">🔒</div>
+        </div>
+        <div class="level-card locked" data-level="5">
+          <div class="level-number">05</div>
+          <div class="level-name">ARCTIC FREEZE</div>
+          <div class="lock-icon">🔒</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="settings-screen" class="screen hidden">
+      <div class="screen-header">
+        <button id="settings-back-btn" class="back-btn">←</button>
+        <h2>SETTINGS</h2>
+      </div>
+      <div class="settings-content">
+        <div class="setting-item">
+          <span class="setting-label">Sound Effects</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="sound-toggle" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <span class="setting-label">Music</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="music-toggle" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <span class="setting-label">Vibration</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="vibration-toggle" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <span class="setting-label">Difficulty</span>
+          <div class="difficulty-selector">
+            <button class="diff-btn" data-diff="easy">EASY</button>
+            <button class="diff-btn active" data-diff="normal">NORMAL</button>
+            <button class="diff-btn" data-diff="hard">HARD</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen hidden">
+      <!-- Game Background -->
+      <div id="game-background"></div>
+
+      <!-- Targets Container -->
+      <div id="targets-container"></div>
+
+      <!-- Scope Overlay -->
+      <div id="scope-overlay">
+        <div class="scope-ring outer"></div>
+        <div class="scope-ring middle"></div>
+        <div class="scope-ring inner"></div>
+        <div class="crosshair">
+          <div class="crosshair-line horizontal"></div>
+          <div class="crosshair-line vertical"></div>
+          <div class="crosshair-dot"></div>
+        </div>
+        <div class="scope-marks">
+          <span class="mark top">▼</span>
+          <span class="mark right">◀</span>
+          <span class="mark bottom">▲</span>
+          <span class="mark left">▶</span>
+        </div>
+        <div class="range-finder">
+          <span>RNG: <span id="range-display">150</span>m</span>
+        </div>
+      </div>
+
+      <!-- Muzzle Flash -->
+      <div id="muzzle-flash"></div>
+
+      <!-- Hit Effects Container -->
+      <div id="hit-effects"></div>
+
+      <!-- Game HUD -->
+      <div id="game-hud">
+        <div class="hud-top">
+          <div class="hud-left">
+            <div class="score-box">
+              <span class="label">SCORE</span>
+              <span id="score-display">0</span>
+            </div>
+            <div class="combo-box">
+              <span class="label">COMBO</span>
+              <span id="combo-display">x1</span>
+            </div>
+          </div>
+          <div class="hud-center">
+            <div class="timer-box">
+              <div class="timer-icon">⏱</div>
+              <span id="timer-display">60</span>
+            </div>
+          </div>
+          <div class="hud-right">
+            <button id="pause-btn" class="hud-btn">⏸</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="ammo-display">
+            <div class="ammo-icon">🔫</div>
+            <div class="ammo-count">
+              <span id="ammo-current">5</span>
+              <span class="ammo-separator">/</span>
+              <span id="ammo-total">30</span>
+            </div>
+            <div class="ammo-bar">
+              <div id="ammo-bar-fill"></div>
+            </div>
+          </div>
+          <button id="reload-btn" class="action-btn">
+            <span class="btn-icon">↻</span>
+            <span class="btn-text">RELOAD</span>
+          </button>
+          <button id="shoot-btn" class="action-btn primary">
+            <span class="btn-icon">⊕</span>
+            <span class="btn-text">FIRE</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Damage Overlay -->
+      <div id="damage-overlay"></div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pause-menu" class="overlay-menu hidden">
+      <div class="overlay-content">
+        <h2>PAUSED</h2>
+        <div class="pause-stats">
+          <div class="stat">
+            <span class="stat-label">Score</span>
+            <span id="pause-score" class="stat-value">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Accuracy</span>
+            <span id="pause-accuracy" class="stat-value">0%</span>
+          </div>
+        </div>
+        <div class="overlay-buttons">
+          <button id="resume-btn" class="overlay-btn primary">RESUME</button>
+          <button id="restart-btn" class="overlay-btn">RESTART</button>
+          <button id="quit-btn" class="overlay-btn danger">QUIT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay-menu hidden">
+      <div class="overlay-content">
+        <div class="gameover-header">
+          <h2 id="gameover-title">MISSION COMPLETE</h2>
+          <div class="stars-earned">
+            <span class="star earned">★</span>
+            <span class="star earned">★</span>
+            <span class="star">★</span>
+          </div>
+        </div>
+        <div class="gameover-stats">
+          <div class="stat-row">
+            <span class="stat-label">Final Score</span>
+            <span id="final-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Targets Hit</span>
+            <span id="targets-hit" class="stat-value">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Shots Fired</span>
+            <span id="shots-fired" class="stat-value">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Accuracy</span>
+            <span id="final-accuracy" class="stat-value">0%</span>
+          </div>
+          <div class="stat-row highlight">
+            <span class="stat-label">High Score</span>
+            <span id="high-score" class="stat-value">0</span>
+          </div>
+        </div>
+        <div class="overlay-buttons">
+          <button id="replay-btn" class="overlay-btn primary">
+            PLAY AGAIN
+          </button>
+          <button id="menu-btn" class="overlay-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio Elements -->
+    <audio id="bgm" loop>
+      <source
+        src="https://assets.mixkit.co/active_storage/sfx/212/212-preview.mp3"
+        type="audio/mpeg"
+      />
+    </audio>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

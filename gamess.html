@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Slingshot Bottle Knockdown</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB, #E0F6FF);
+            font-family: sans-serif;
+            touch-action: none; /* Prevents scrolling while playing */
+        }
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            display: block;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        }
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            pointer-events: none;
+            color: #2c3e50;
+        }
+        .btn-reset {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h2>Bottles Hit: <span id="score">0</span></h2>
+        <p>Drag the ball back and release!</p>
+    </div>
+    <button class="btn-reset" onclick="location.reload()">Reset Game</button>
+    <div id="game-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+    <script>
+        // --- Matter.js Modules ---
+        const { Engine, Render, Runner, Bodies, Composite, Constraint, Mouse, MouseConstraint, Events } = Matter;
+
+        // --- Setup ---
+        const engine = Engine.create();
+        const world = engine.world;
+        const container = document.getElementById('game-container');
+        
+        // Dynamic sizing for mobile
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        const render = Render.create({
+            element: container,
+            engine: engine,
+            options: {
+                width: width,
+                height: height,
+                wireframes: false,
+                background: 'transparent'
+            }
+        });
+
+        Render.run(render);
+        const runner = Runner.create();
+        Runner.run(runner, engine);
+
+        // --- Ground ---
+        const ground = Bodies.rectangle(width / 2, height - 10, width, 60, { 
+            isStatic: true, 
+            render: { fillStyle: '#2ecc71' } 
+        });
+
+        // --- The Floating Platform (from your image) ---
+        const platform = Bodies.rectangle(width * 0.75, height * 0.6, 250, 20, { 
+            isStatic: true, 
+            render: { fillStyle: '#795548' } 
+        });
+
+        // --- The Bottles ---
+        function createBottle(x, y, color) {
+            return Bodies.rectangle(x, y, 30, 80, {
+                restitution: 0.5,
+                friction: 0.1,
+                render: { fillStyle: color }
+            });
+        }
+
+        const bottles = [
+            // Bottom Row
+            createBottle(width * 0.75 - 60, height * 0.5, '#3498db'),
+            createBottle(width * 0.75 - 20, height * 0.5, '#9b59b6'),
+            createBottle(width * 0.75 + 20, height * 0.5, '#2980b9'),
+            createBottle(width * 0.75 + 60, height * 0.5, '#8e44ad'),
+            // Top Row
+            createBottle(width * 0.75 - 40, height * 0.3, '#27ae60'),
+            createBottle(width * 0.75,      height * 0.3, '#c0392b'),
+            createBottle(width * 0.75 + 40, height * 0.3, '#16a085'),
+        ];
+
+        // --- The Ball & Slingshot ---
+        const ball = Bodies.circle(200, height * 0.7, 20, { 
+            restitution: 0.8,
+            render: { fillStyle: '#e74c3c' }
+        });
+
+        const anchor = { x: 200, y: height * 0.7 };
+        const elastic = Constraint.create({
+            pointA: anchor,
+            bodyB: ball,
+            stiffness: 0.1,
+            length: 0.01,
+            render: { strokeStyle: '#4b3832', lineWidth: 5 }
+        });
+
+        // --- Mouse/Touch Interaction ---
+        const mouse = Mouse.create(render.canvas);
+        const mouseConstraint = MouseConstraint.create(engine, {
+            mouse: mouse,
+            constraint: {
+                stiffness: 0.2,
+                render: { visible: false }
+            }
+        });
+
+        // Release Logic
+        let isFiring = false;
+        Events.on(mouseConstraint, 'enddrag', function(e) {
+            if (e.body === ball) isFiring = true;
+        });
+
+        Events.on(engine, 'afterUpdate', function() {
+            if (isFiring && ball.position.x > 220) {
+                // Snap the elastic and create a new ball after a delay
+                elastic.bodyB = null;
+                isFiring = false;
+                
+                setTimeout(() => {
+                    const newBall = Bodies.circle(200, height * 0.7, 20, { restitution: 0.8, render: { fillStyle: '#e74c3c' }});
+                    ball = newBall; // Note: In a full game, you'd manage a pool of balls
+                    Composite.add(world, newBall);
+                    elastic.bodyB = newBall;
+                }, 3000);
+            }
+        });
+
+        // Add everything to world
+        Composite.add(world, [ground, platform, ...bottles, ball, elastic, mouseConstraint]);
+
+        // Keep mouse in sync with rendering
+        render.mouse = mouse;
+    </script>
+</body>
+</html>
